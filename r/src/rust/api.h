@@ -24,6 +24,7 @@ SEXP savvy_tr_rasterize_impl__ffi(SEXP c_arg__v, SEXP c_arg__burn, SEXP c_arg__a
 SEXP savvy_tr_reset_network_stats_impl__ffi(void);
 SEXP savvy_tr_sample_impl__ffi(SEXP c_arg__r, SEXP c_arg__x, SEXP c_arg__y, SEXP c_arg__position_crs, SEXP c_arg__resampling, SEXP c_arg__bands, SEXP c_arg__overview, SEXP c_arg__unscale, SEXP c_arg__bind, SEXP c_arg__use_bit64, SEXP c_arg__v);
 SEXP savvy_tr_set_path_specific_option_impl__ffi(SEXP c_arg__prefix, SEXP c_arg__key, SEXP c_arg__value, SEXP c_arg__clear);
+SEXP savvy_tr_take_warnings_impl__ffi(void);
 SEXP savvy_tr_threads_impl__ffi(SEXP c_arg__n);
 SEXP savvy_tr_validate_cog_bytes_impl__ffi(SEXP c_arg__raw, SEXP c_arg__strict, SEXP c_arg__profile, SEXP c_arg__has_full_check, SEXP c_arg__full_check);
 SEXP savvy_tr_validate_cog_path_impl__ffi(SEXP c_arg__path, SEXP c_arg__strict, SEXP c_arg__profile, SEXP c_arg__has_full_check, SEXP c_arg__full_check);
@@ -62,6 +63,12 @@ SEXP savvy_TrMdimArray_slice_axis__ffi(SEXP self__, SEXP c_arg__axis0, SEXP c_ar
 SEXP savvy_TrMdimArray_slice_name__ffi(SEXP self__, SEXP c_arg__dimension, SEXP c_arg__start0, SEXP c_arg__count, SEXP c_arg__step);
 SEXP savvy_TrMdimArray_transpose_axes__ffi(SEXP self__, SEXP c_arg__order0);
 SEXP savvy_TrMdimArray_transpose_names__ffi(SEXP self__, SEXP c_arg__names);
+
+// methods and associated functions for TrMosaicPlan
+SEXP savvy_TrMosaicPlan_add_path__ffi(SEXP self__, SEXP c_arg__path);
+SEXP savvy_TrMosaicPlan_add_rast__ffi(SEXP self__, SEXP c_arg__r, SEXP c_arg__allow_path);
+SEXP savvy_TrMosaicPlan_new__ffi(void);
+SEXP savvy_TrMosaicPlan_run__ffi(SEXP self__, SEXP c_arg__dst, SEXP c_arg__resolution, SEXP c_arg__res, SEXP c_arg__extent, SEXP c_arg__target_aligned_pixels, SEXP c_arg__separate, SEXP c_arg__bands, SEXP c_arg__nodata, SEXP c_arg__src_nodata, SEXP c_arg__dst_nodata, SEXP c_arg__resampling, SEXP c_arg__dst_crs, SEXP c_arg__format, SEXP c_arg__compress, SEXP c_arg__tile_size, SEXP c_arg__bigtiff, SEXP c_arg__co_keys, SEXP c_arg__co_vals);
 
 // methods and associated functions for TrRast
 SEXP savvy_TrRast_band_names__ffi(SEXP self__);

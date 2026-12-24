@@ -178,6 +178,11 @@ NULL
 }
 
 
+`tr_take_warnings_impl` <- function() {
+  .Call(savvy_tr_take_warnings_impl__impl)
+}
+
+
 `tr_threads_impl` <- function(`n`) {
   .Call(savvy_tr_threads_impl__impl, `n`)
 }
@@ -439,6 +444,56 @@ class(`TrMdimArray`) <- c("terrio::TrMdimArray__bundle", "savvy_terrio__sealed")
 #' @export
 `print.terrio::TrMdimArray__bundle` <- function(x, ...) {
   cat('terrio::TrMdimArray\n')
+}
+
+### wrapper functions for TrMosaicPlan
+
+`TrMosaicPlan_add_path` <- function(self) {
+  function(`path`) {
+    invisible(.Call(savvy_TrMosaicPlan_add_path__impl, `self`, `path`))
+  }
+}
+
+`TrMosaicPlan_add_rast` <- function(self) {
+  function(`r`, `allow_path`) {
+    `r` <- .savvy_extract_ptr(`r`, "terrio::TrRast")
+    invisible(.Call(savvy_TrMosaicPlan_add_rast__impl, `self`, `r`, `allow_path`))
+  }
+}
+
+`TrMosaicPlan_run` <- function(self) {
+  function(`dst`, `resolution`, `res`, `extent`, `target_aligned_pixels`, `separate`, `bands`, `nodata`, `src_nodata`, `dst_nodata`, `resampling`, `dst_crs`, `format`, `compress`, `tile_size`, `bigtiff`, `co_keys`, `co_vals`) {
+    .savvy_wrap_TrRast(.Call(savvy_TrMosaicPlan_run__impl, `self`, `dst`, `resolution`, `res`, `extent`, `target_aligned_pixels`, `separate`, `bands`, `nodata`, `src_nodata`, `dst_nodata`, `resampling`, `dst_crs`, `format`, `compress`, `tile_size`, `bigtiff`, `co_keys`, `co_vals`))
+  }
+}
+
+`.savvy_wrap_TrMosaicPlan` <- function(ptr) {
+  e <- new.env(parent = emptyenv())
+  e$.ptr <- ptr
+  e$`add_path` <- `TrMosaicPlan_add_path`(ptr)
+  e$`add_rast` <- `TrMosaicPlan_add_rast`(ptr)
+  e$`run` <- `TrMosaicPlan_run`(ptr)
+
+  class(e) <- c("terrio::TrMosaicPlan", "TrMosaicPlan", "savvy_terrio__sealed")
+  e
+}
+
+
+
+`TrMosaicPlan` <- new.env(parent = emptyenv())
+
+### associated functions for TrMosaicPlan
+
+`TrMosaicPlan`$`new` <- function() {
+  .savvy_wrap_TrMosaicPlan(.Call(savvy_TrMosaicPlan_new__impl))
+}
+
+
+class(`TrMosaicPlan`) <- c("terrio::TrMosaicPlan__bundle", "savvy_terrio__sealed")
+
+#' @export
+`print.terrio::TrMosaicPlan__bundle` <- function(x, ...) {
+  cat('terrio::TrMosaicPlan\n')
 }
 
 ### wrapper functions for TrRast
