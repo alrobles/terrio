@@ -815,7 +815,7 @@ pub(crate) fn open_mvt_local(path: &str, options: &crate::VectorOpenOptions) -> 
     if !is_mvt(&bytes) {
         return None;
     }
-    Some(allowed().and_then(|()| vector::read_tile_file(&bytes, path, &options.tiles)))
+    Some(allowed().and_then(|()| vector::read_tile_file(&bytes, path, &options.tiles, options.spatial_filter)))
 }
 
 /// The layer names of a vector tile archive, from its metadata (without reading tiles).

@@ -632,8 +632,9 @@ pub struct VectorOpenOptions {
     /// non-matching records before reading. A CSV or XLSX layer without coordinates, or a
     /// GeoPackage table without a geometry column, has no geometry field and keeps every feature, as GDAL refuses the filter there; an attribute-only
     /// GeoParquet, FlatGeobuf or Shapefile layer comes back empty, where GDAL keeps its rows. The remote
-    /// GeoParquet, FlatGeobuf and Shapefile reads, KML/KMZ, remote GML, MVT and tile archives rely
-    /// on their own filtering, if any. Callers that need exact geometry intersection rather than envelope
+    /// GeoParquet, FlatGeobuf and Shapefile reads, KML/KMZ, GML and the MVT and tile archive reads
+    /// filter the features they keep (the tile reads also skip the tiles a rectangle does not
+    /// touch). Callers that need exact geometry intersection rather than envelope
     /// intersection still filter the returned features.
     pub spatial_filter: Option<(f64, f64, f64, f64)>,
     /// How to read tile archives (PMTiles, MBTiles, MVT): the zoom level, clipping.
@@ -2258,6 +2259,7 @@ fn read_vector_local(path: &str, driver: VectorDriver, options: &VectorOpenOptio
             None if driver == VectorDriver::KML => crate::drivers::vector::kml::read_styled(path)?,
             None => crate::drivers::vector::kml::read_kmz_styled(path)?,
         };
+        let layers = crate::drivers::vector::keep_in_filter(layers, driver, options);
         let mut layers = select_layers(layers, path, options)?;
         layers.iter_mut().for_each(|l| options.keep_range(l));
         return Ok(VectorDataset { style_table, ..finish_vector(layers, path, driver) });

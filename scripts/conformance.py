@@ -4216,8 +4216,8 @@ def suite_tiles(ctx):
         "GDAL's MBTiles, PMTiles and MVT drivers",
         "Raster tile pyramids written by both tools and read by GDAL (pixels at full resolution and "
         "in each overview), vector tiles read by both tools and written by both (feature counts, "
-        "areas and lengths by feature), invalid polygons GDAL repairs with GEOS's `MakeValid` or "
-        "fails to clip (tiles read unclipped), and archives updated in place.",
+        "areas and lengths by feature, and with a spatial filter), invalid polygons GDAL repairs with "
+        "GEOS's `MakeValid` or fails to clip (tiles read unclipped), and archives updated in place.",
     )
     _code, out, err = run([sys.executable, str(SCRIPTS / "compare_tiles_with_gdal.py"), ctx.data, "--terrio", ctx.terrio], {"TERRIO_WARP_GRID": "GDAL"})
     group, raster = "", ""

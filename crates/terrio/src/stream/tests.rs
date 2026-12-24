@@ -206,6 +206,21 @@ fn spatial_filters_apply_to_streams() {
 }
 
 #[test]
+fn spatial_filters_apply_to_whole_read_formats() {
+    // KML, KMZ and GML files are read whole; the spatial filter still keeps only the features
+    // whose envelope intersects it.
+    let dir = tempfile::tempdir().unwrap();
+    let layer = sample(200);
+    for ext in ["kml", "kmz", "gml"] {
+        let path = dir.path().join(format!("s.{ext}")).to_string_lossy().into_owned();
+        crate::write_vector(std::slice::from_ref(&layer), &path, &Default::default()).unwrap();
+        let options = VectorOpenOptions { spatial_filter: Some((-90.0, 0.0, -50.0, 50.0)), ..Default::default() };
+        let whole = crate::open_vector(&path, &options).unwrap().layers.remove(0);
+        assert!(!whole.features.is_empty() && whole.features.len() < 150, "{ext}: {}", whole.features.len());
+    }
+}
+
+#[test]
 fn streamed_writes_match_whole_writes() {
     let dir = tempfile::tempdir().unwrap();
     for layer in [sample(53), polygons(41)] {

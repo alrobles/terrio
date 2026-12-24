@@ -140,7 +140,7 @@ def compare_rasters(data, terrio, tmp):
         print(f"  PMTiles (terrio) vs GDAL's MBTiles: {aligned(gl[0][0], gl[0][1], pl[0][0], pl[0][1])}")
 
 
-def vector_stats(path, key, zoom=None, clip=True):
+def vector_stats(path, key, zoom=None, clip=True, rect=None):
     """Reads a vector dataset with GDAL and sums its features' areas and lengths by key.
 
     Args:
@@ -148,6 +148,7 @@ def vector_stats(path, key, zoom=None, clip=True):
         key: The field the features are grouped by.
         zoom: The zoom level to read (``ZOOM_LEVEL`` open option), or the highest.
         clip: Whether tile geometries are clipped to their tiles (``CLIP`` open option).
+        rect: A spatial filter rectangle ``(x_min, y_min, x_max, y_max)`` in the layer's CRS.
 
     Returns:
         ``(count, {key: [count, area, length]})`` of the first layer.
@@ -157,6 +158,8 @@ def vector_stats(path, key, zoom=None, clip=True):
         oo.append("CLIP=NO")
     ds = gdal.OpenEx(path, gdal.OF_VECTOR, open_options=oo)
     layer = ds.GetLayer(0)
+    if rect is not None:
+        layer.SetSpatialFilterRect(*rect)
     by_key = defaultdict(lambda: [0, 0.0, 0.0])
     n = 0
     for f in layer:
@@ -222,6 +225,15 @@ def compare_vectors(data, terrio, tmp):
             continue
         out = terrio_geojson(terrio, src, os.path.join(tmp, f"{name}.geojson"))
         report(name, vector_stats(src, key), vector_stats(out, key))
+    print("Vector tiles read with a spatial filter (a rectangle over part of the data):")
+    rect = (-2000000.0, 4000000.0, 4000000.0, 8000000.0)
+    for name, key in [("countries_mvt.mbtiles", "ADM0_A3"), ("countries_mvt.pmtiles", "ADM0_A3")]:
+        src = os.path.join(data, name)
+        if not os.path.exists(src):
+            print(f"  {name}: missing")
+            continue
+        out = terrio_geojson(terrio, src, os.path.join(tmp, f"{name}-filtered.geojson"), "--spat", *map(str, rect))
+        report(f"{name} filtered", vector_stats(src, key, rect=rect), vector_stats(out, key, rect=rect))
     print("Vector tiles written by ogr2ogr and by terrio (MAXZOOM=4), read by GDAL:")
     for name, key in [("countries.geojson", "ADM0_A3"), ("cables.geojson", "id"), ("ne_places.parquet", "name")]:
         src = os.path.join(data, name)

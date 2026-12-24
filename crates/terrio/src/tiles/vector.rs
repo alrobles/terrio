@@ -373,6 +373,14 @@ pub(crate) fn read_layers(
             }
         }
     }
+    // The tiles are chosen by the rectangle, but a feature of one of them may still lie outside
+    // it: keep only the features whose envelope intersects the filter, as GDAL's MVT driver does.
+    if let Some(rect) = filter {
+        for l in &mut b.layers {
+            l.features.retain(|f| f.geometry.as_ref().is_some_and(|g| crate::ops::vector_filter::bbox_intersects(g, rect)));
+            l.extent = None;
+        }
+    }
     Ok(b.layers)
 }
 
@@ -397,10 +405,16 @@ fn tiles_in_rect(z: u8, r: Rect) -> Option<Vec<(u32, u32)>> {
 }
 
 /// Reads a single MVT tile file. A path ending in `z/x/y.pbf` (or `.mvt`) is georeferenced in
-/// EPSG:3857; other tiles keep their integer tile coordinates (y up), as GDAL reads them. Fields
-/// come from a `metadata.json` next to the zoom level directories, when there is one, otherwise
-/// from the values.
-pub(crate) fn read_tile_file(bytes: &[u8], path: &str, options: &TileOpenOptions) -> Result<Vec<Layer>> {
+/// EPSG:3857 and `filter` (in EPSG:3857) keeps only the features whose envelope intersects it;
+/// other tiles keep their integer tile coordinates (y up), as GDAL reads them, and no filter
+/// applies. Fields come from a `metadata.json` next to the zoom level directories, when there is
+/// one, otherwise from the values.
+pub(crate) fn read_tile_file(
+    bytes: &[u8],
+    path: &str,
+    options: &TileOpenOptions,
+    filter: Option<(f64, f64, f64, f64)>,
+) -> Result<Vec<Layer>> {
     let frame = zxy_of_path(path).map(|(z, x, y)| TileFrame::new(z, x, y));
     let meta = metadata_json_near(path);
     let defs = meta.as_ref().map(layer_defs).unwrap_or_default();
@@ -422,6 +436,12 @@ pub(crate) fn read_tile_file(bytes: &[u8], path: &str, options: &TileOpenOptions
         b.layers.push(l);
     }
     b.add_tile(bytes, frame, &[])?;
+    if let Some(rect) = frame.and_then(|_| filter).map(crate::drivers::vector::corners_extent) {
+        for l in &mut b.layers {
+            l.features.retain(|f| f.geometry.as_ref().is_some_and(|g| crate::ops::vector_filter::bbox_intersects(g, rect)));
+            l.extent = None;
+        }
+    }
     Ok(b.layers)
 }
 
@@ -1766,5 +1786,53 @@ mod tests {
         assert!((c[0].x - x).abs() <= res && (c[0].y - y).abs() <= res);
         let poly = l.features.iter().find(|f| f.attributes[2] == FieldValue::Integer(-2)).unwrap();
         assert!(matches!(poly.geometry, Some(Geometry::MultiPolygon(_))));
+    }
+
+    /// A spatial filter keeps only the features whose envelope intersects it, as GDAL's MVT driver
+    /// keeps only those of a vector tile layer, not every feature of a tile the rectangle touches.
+    #[test]
+    fn a_spatial_filter_keeps_only_intersecting_features() {
+        let mut l = Layer::new("points").with_epsg(4326);
+        l.add_field(FieldDef::new("name", FieldType::Text));
+        l.add_feature(Some(Geometry::point(-10.0, 0.0)), &[("name", "near".into())]).unwrap();
+        l.add_feature(Some(Geometry::point(-170.0, 0.0)), &[("name", "far".into())]).unwrap();
+        let o = TileWriteOptions { min_zoom: Some(0), max_zoom: Some(0), ..Default::default() };
+        let vt = make_tiles(&[l], &o).unwrap();
+        let pm = super::super::write_vector_archive(&vt, &o, "p", super::super::ArchiveKind::PMTiles).unwrap();
+        let mut a = TileArchive::from_bytes(pm).unwrap();
+        // A small rectangle around the near point, in EPSG:3857 (the CRS of vector tiles): the
+        // single tile at zoom 0 intersects it, so only the feature-level filter keeps the far one
+        // out, as GDAL's spatial filter does.
+        let (nx, _) = super::super::lonlat_to_mercator(-10.0, 0.0);
+        let (fx, _) = super::super::lonlat_to_mercator(-170.0, 0.0);
+        assert!(fx < nx);
+        // The decoded coordinates are quantized to the tile grid (the near point reads about two
+        // kilometres off), so the rectangle leaves a margin around the near point and stays far
+        // from the far one.
+        let layers = read_layers(&mut a, &Default::default(), &[], Some((nx - 200_000.0, -200_000.0, nx + 200_000.0, 200_000.0))).unwrap();
+        let i = layers[0].schema.field_index("name").unwrap();
+        let names: Vec<&str> = layers[0].features.iter().map(|f| f.attributes[i].as_str().unwrap()).collect();
+        assert_eq!(names, ["near"]);
+    }
+
+    /// A single MVT tile read with a spatial filter keeps only the features whose envelope
+    /// intersects it, as GDAL reads a `.mvt` file with `SetSpatialFilterRect`.
+    #[test]
+    fn a_single_mvt_tile_read_with_a_filter_keeps_only_intersecting_features() {
+        let mut l = Layer::new("points").with_epsg(4326);
+        l.add_field(FieldDef::new("name", FieldType::Text));
+        l.add_feature(Some(Geometry::point(-10.0, 0.0)), &[("name", "near".into())]).unwrap();
+        l.add_feature(Some(Geometry::point(-170.0, 0.0)), &[("name", "far".into())]).unwrap();
+        let o = TileWriteOptions { min_zoom: Some(0), max_zoom: Some(0), ..Default::default() };
+        let vt = make_tiles(&[l], &o).unwrap();
+        let (z, x, y, bytes) = vt.tiles[0].clone();
+        let path = format!("{z}/{x}/{y}.pbf");
+        let (nx, _) = super::super::lonlat_to_mercator(-10.0, 0.0);
+        let layers =
+            read_tile_file(&bytes, &path, &TileOpenOptions::default(), Some((nx - 200_000.0, -200_000.0, nx + 200_000.0, 200_000.0)))
+                .unwrap();
+        let i = layers[0].schema.field_index("name").unwrap();
+        let names: Vec<&str> = layers[0].features.iter().map(|f| f.attributes[i].as_str().unwrap()).collect();
+        assert_eq!(names, ["near"]);
     }
 }

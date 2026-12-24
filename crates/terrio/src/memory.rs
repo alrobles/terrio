@@ -898,7 +898,7 @@ pub(crate) mod codec {
         }
         #[cfg(feature = "tiles")]
         if (ext == "mvt" || ext == "gz" || ext == "pbf") && crate::tiles::is_mvt(&bytes) {
-            let layers = crate::tiles::vector::read_tile_file(&bytes, name, &options.tiles)?;
+            let layers = crate::tiles::vector::read_tile_file(&bytes, name, &options.tiles, options.spatial_filter)?;
             return finish_vector(layers, name, VectorDriver::MVT, options);
         }
         if bytes.starts_with(b"SQLite format 3\0") {
