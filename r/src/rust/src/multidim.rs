@@ -164,6 +164,29 @@ impl TrMdim {
 }
 
 #[savvy]
+pub struct TrMdimMosaicPlan {
+    datasets: Vec<multidim::Dataset>,
+}
+
+#[savvy]
+impl TrMdimMosaicPlan {
+    pub fn new() -> savvy::Result<Self> {
+        Ok(Self { datasets: Vec::new() })
+    }
+
+    pub fn add(&mut self, ds: &TrMdim) -> savvy::Result<()> {
+        self.datasets.push(ds.inner.clone());
+        Ok(())
+    }
+
+    pub fn run(&self, arrays: StringSexp) -> savvy::Result<TrMdim> {
+        let arrays: Vec<String> = arrays.iter().map(str::to_string).collect();
+        let inner = multidim::mosaic(&self.datasets, &multidim::MosaicOptions { arrays }).map_err(to_err)?;
+        Ok(TrMdim { inner })
+    }
+}
+
+#[savvy]
 impl TrMdimArray {
     pub fn path(&self) -> savvy::Result<Sexp> {
         let mut out = OwnedStringSexp::new(1)?;

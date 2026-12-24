@@ -231,6 +231,110 @@ tr_to_zarr_store <- function(x) {
   .mdim_handle(x)$to_zarr_store()
 }
 
+.is_zarr_store_list <- function(x) {
+  is.list(x) &&
+    !is.data.frame(x) &&
+    length(x) > 0L &&
+    !is.null(names(x)) &&
+    all(!is.na(names(x)) & nzchar(names(x))) &&
+    all(vapply(x, is.raw, logical(1L)))
+}
+
+#' Mosaic Coordinate-Aligned Multidimensional Datasets
+#'
+#' Builds a lazy, coordinate-aligned mosaic of numeric arrays across two or
+#' more (or one wrapped in `list()`) multidimensional datasets (`terrio::multidim::mosaic`,
+#' matching `terrio mdmosaic` and Python's `terrio.mosaic_multidim()`).
+#'
+#' @details
+#' For overlapping coordinates, the last dataset in `x` wins. Reading a view
+#' (`as.array()`, [tr_isel()], [tr_slice()]) fetches only intersecting source
+#' hyperslabs.
+#'
+#' @param x A `list` of multidimensional inputs (`terrio_mdim`, file/Zarr paths
+#'   or URLs, `raw` NetCDF/HDF5 vectors, or named `list` Zarr stores), or a
+#'   character vector of 2 or more paths/URLs. Wrap a single input in `list()`.
+#' @param dst Optional output `.nc` (NetCDF-4) file or `.zarr` (Zarr v2) store
+#'   path to write a snapshot to.
+#' @param arrays Optional character vector of array paths or unambiguous local
+#'   names to mosaic. Defaults to `NULL` (all arrays with at least two
+#'   dimensions, plus their dimension indexing variables).
+#' @param overwrite Logical; when `FALSE` (default), refuse to replace an
+#'   existing file or Zarr store at `dst`.
+#' @return A lazy `terrio_mdim` dataset (reopenable after `saveRDS()`/`readRDS()`
+#'   when `dst` is given).
+#' @export
+#' @examples
+#' z1 <- tempfile(fileext = ".zarr")
+#' z2 <- tempfile(fileext = ".zarr")
+#' r1 <- tr_raster(matrix(1:4, 2, 2), ext = c(xmin = 0, ymin = 0, xmax = 2, ymax = 2), crs = "EPSG:4326")
+#' r2 <- tr_raster(matrix(5:8, 2, 2), ext = c(xmin = 2, ymin = 0, xmax = 4, ymax = 2), crs = "EPSG:4326")
+#' tr_write(r1, z1, driver = "Zarr")
+#' tr_write(r2, z2, driver = "Zarr")
+#' m <- tr_mosaic_multidim(c(z1, z2))
+#' dim(m[[tr_arrays(m)[1L]]])
+#' unlink(c(z1, z2), recursive = TRUE)
+tr_mosaic_multidim <- function(
+    x,
+    dst = NULL,
+    arrays = NULL,
+    overwrite = FALSE) {
+  overwrite <- .scalar_lgl(overwrite, "overwrite")
+  if (!is.null(dst) && (!is.character(dst) || length(dst) != 1L || is.na(dst) || !nzchar(trimws(dst)))) {
+    stop("`dst` must be a single non-missing, non-empty file path or `NULL`.", call. = FALSE)
+  }
+  if (!is.null(arrays)) {
+    if (!is.character(arrays) || !length(arrays) || anyNA(arrays) || any(!nzchar(trimws(arrays)))) {
+      stop("`arrays` must be `NULL` or a non-empty character vector of array names or paths.", call. = FALSE)
+    }
+  }
+  if (inherits(x, c("terrio_mdim", "terrio_mdim_array")) ||
+      is.raw(x) ||
+      is.data.frame(x) ||
+      .is_zarr_store_list(x) ||
+      (is.character(x) && length(x) <= 1L)) {
+    stop(
+      "`x` must be a `list` of multidimensional inputs or a character vector of 2 or more paths; wrap a single input in `list()`.",
+      call. = FALSE
+    )
+  }
+  items <- if (is.character(x)) {
+    if (anyNA(x) || any(!nzchar(trimws(x)))) {
+      stop("`x` must contain non-empty multidimensional paths or URLs.", call. = FALSE)
+    }
+    as.list(x)
+  } else if (is.list(x)) {
+    if (!length(x)) {
+      stop("`x` must contain at least one multidimensional input.", call. = FALSE)
+    }
+    x
+  } else {
+    stop(
+      "`x` must be a `list` of multidimensional inputs or a character vector of 2 or more paths; wrap a single input in `list()`.",
+      call. = FALSE
+    )
+  }
+
+  plan <- TrMdimMosaicPlan$new()
+  for (el in items) {
+    ds <- if (inherits(el, "terrio_mdim")) el else tr_multidim(el)
+    plan$add(.mdim_handle(ds))
+  }
+  arr_vec <- if (is.null(arrays)) character() else as.character(arrays)
+  h <- plan$run(arr_vec)
+  if (!is.null(dst)) {
+    tmp_mdim <- .new_terrio_mdim(h)
+    .write_staged(tmp_mdim, dst, overwrite, function(write_target) {
+      h$write_path(write_target)
+    })
+    norm_dst <- normalizePath(dst, mustWork = TRUE)
+    src_path <- .mdim_local_source_path(norm_dst)
+    src_stamp <- .mdim_source_stamp(src_path)
+    return(.new_terrio_mdim(h, path = norm_dst, source_path = src_path, source_stamp = src_stamp))
+  }
+  .new_terrio_mdim(h)
+}
+
 #' @export
 names.terrio_mdim <- function(x) {
   .mdim_handle(x)$array_paths()

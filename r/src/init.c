@@ -339,6 +339,21 @@ SEXP savvy_TrMdimArray_transpose_names__impl(SEXP self__, SEXP c_arg__names) {
     return handle_result(res);
 }
 
+SEXP savvy_TrMdimMosaicPlan_add__impl(SEXP self__, SEXP c_arg__ds) {
+    SEXP res = savvy_TrMdimMosaicPlan_add__ffi(self__, c_arg__ds);
+    return handle_result(res);
+}
+
+SEXP savvy_TrMdimMosaicPlan_new__impl(void) {
+    SEXP res = savvy_TrMdimMosaicPlan_new__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_TrMdimMosaicPlan_run__impl(SEXP self__, SEXP c_arg__arrays) {
+    SEXP res = savvy_TrMdimMosaicPlan_run__ffi(self__, c_arg__arrays);
+    return handle_result(res);
+}
+
 SEXP savvy_TrRast_band_names__impl(SEXP self__) {
     SEXP res = savvy_TrRast_band_names__ffi(self__);
     return handle_result(res);
@@ -645,6 +660,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_TrMdimArray_slice_name__impl", (DL_FUNC) &savvy_TrMdimArray_slice_name__impl, 5},
     {"savvy_TrMdimArray_transpose_axes__impl", (DL_FUNC) &savvy_TrMdimArray_transpose_axes__impl, 2},
     {"savvy_TrMdimArray_transpose_names__impl", (DL_FUNC) &savvy_TrMdimArray_transpose_names__impl, 2},
+    {"savvy_TrMdimMosaicPlan_add__impl", (DL_FUNC) &savvy_TrMdimMosaicPlan_add__impl, 2},
+    {"savvy_TrMdimMosaicPlan_new__impl", (DL_FUNC) &savvy_TrMdimMosaicPlan_new__impl, 0},
+    {"savvy_TrMdimMosaicPlan_run__impl", (DL_FUNC) &savvy_TrMdimMosaicPlan_run__impl, 2},
     {"savvy_TrRast_band_names__impl", (DL_FUNC) &savvy_TrRast_band_names__impl, 1},
     {"savvy_TrRast_crs_info__impl", (DL_FUNC) &savvy_TrRast_crs_info__impl, 1},
     {"savvy_TrRast_data_type__impl", (DL_FUNC) &savvy_TrRast_data_type__impl, 1},
