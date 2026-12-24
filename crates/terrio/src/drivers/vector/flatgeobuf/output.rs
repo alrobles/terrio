@@ -243,8 +243,9 @@ fn column_type(kind: FieldKind) -> Result<ColumnType> {
         FieldKind::Boolean => ColumnType::Bool,
         FieldKind::Text => ColumnType::String,
         FieldKind::Json => ColumnType::Json,
-        FieldKind::Date => return Err(unsupported("a Date field distinct from DateTime")),
-        FieldKind::DateTime => ColumnType::DateTime,
+        // FlatGeobuf has one temporal column type: a Date field is written as a DateTime column
+        // with its date's text, as GDAL writes OFTDate, so the read-back reports DateTime.
+        FieldKind::Date | FieldKind::DateTime => ColumnType::DateTime,
         FieldKind::Binary => ColumnType::Binary,
     })
 }
@@ -297,9 +298,8 @@ fn property<'a>(field: &DeclaredField, t: ColumnType, value: &'a FieldValue, row
         }
         (ColumnType::Double, FieldValue::Float(x)) => Property::fixed(x.to_le_bytes()),
         (ColumnType::Bool, FieldValue::Boolean(b)) => Property::fixed([u8::from(*b)]),
-        (ColumnType::String | ColumnType::Json, FieldValue::Text(s)) | (ColumnType::DateTime, FieldValue::DateTime(s)) => {
-            Property::Variable(s.as_bytes())
-        }
+        (ColumnType::String | ColumnType::Json, FieldValue::Text(s))
+        | (ColumnType::DateTime, FieldValue::Date(s) | FieldValue::DateTime(s)) => Property::Variable(s.as_bytes()),
         (ColumnType::Binary, FieldValue::Blob(b)) => Property::Variable(b),
         _ => return Err(mismatch()),
     };

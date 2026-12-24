@@ -170,6 +170,37 @@ fn declared_vertical_ring_appends_closing_vertex() {
 }
 
 #[test]
+fn date_and_datetime_columns_keep_their_values() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("dates.fgb");
+    let mut schema = schema(Some(GeometryType::Point));
+    schema.fields = vec![DeclaredField::new("when", FieldKind::Date), DeclaredField::new("stamp", FieldKind::DateTime)];
+    let mut w = writer(&path, &schema, FlatGeobufIndex::Disabled);
+    w.write_features(&[row(
+        Some(Geometry::point(0.0, 0.0)),
+        vec![FieldValue::Date("2024-01-02".into()), FieldValue::DateTime("2024-01-02T03:04:05".into())],
+    )])
+    .unwrap();
+    w.finish().unwrap();
+
+    // FlatGeobuf has one temporal column type: a Date field is written as a DateTime column,
+    // as GDAL writes OFTDate, so the read-back reports DateTime with the date's values intact.
+    let data = contents(&path);
+    let h = header(&data);
+    let cols = h.columns().unwrap();
+    assert_eq!(cols.iter().map(|c| c.type_()).collect::<Vec<_>>(), [ColumnType::DateTime, ColumnType::DateTime]);
+
+    let mut cursor = crate::vector::cursor::FeatureCursor::open(path.to_str().unwrap(), None, Default::default()).unwrap();
+    let kinds: Vec<_> = cursor.schema().fields.iter().map(|f| f.kind).collect();
+    assert_eq!(kinds, [FieldKind::DateTime, FieldKind::DateTime]);
+    let batch = cursor.read_batch(1, crate::vector::cursor::GeometryRead::Decode).unwrap().unwrap();
+    assert_eq!(
+        batch.features[0].attributes,
+        vec![FieldValue::DateTime("2024-01-02".into()), FieldValue::DateTime("2024-01-02T03:04:05".into())]
+    );
+}
+
+#[test]
 fn declared_index_policy_preserves_order_or_supports_window_reads() {
     let dir = tempfile::tempdir().unwrap();
     let mut schema = schema(None);
