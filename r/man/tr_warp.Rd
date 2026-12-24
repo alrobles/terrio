@@ -26,6 +26,10 @@ tr_warp(
   overview = NULL,
   kernel_version = NULL,
   grid_invariant = NULL,
+  gcps = NULL,
+  order = 0L,
+  gcp_method = "auto",
+  rpc = NULL,
   transformer_options = NULL,
   warp_options = NULL,
   init = NULL,
@@ -58,7 +62,8 @@ used.}
 
 \item{resampling}{Resampling method, as in \verb{gdal raster reproject}: \code{"near"}
 (default; \code{"nearest"} is also accepted), \code{"bilinear"},
-\code{"cubic"}, \code{"cubicspline"}, \code{"lanczos"}, \code{"average"}, \code{"rms"}, \code{"mode"},
+\code{"cubic"}, \code{"cubicspline"}, \code{"lanczos"}, \code{"average"}, \code{"rms"},
+\code{"mode"},
 \code{"min"}, \code{"max"}, \code{"med"}, \code{"q1"}, \code{"q3"}, or \code{"sum"}.}
 
 \item{target_aligned_pixels}{Logical; round the output extent to multiples of
@@ -114,6 +119,28 @@ option, else \code{"3.13"}.}
 independent of tiling/windows, \code{FALSE} selects GDAL's chunk-dependent
 sampling, and \code{NULL} (default) follows \code{TERRIO_WARP_GRID} / core default.}
 
+\item{gcps}{Optional ground control points georeferencing \code{x} in place of
+its geotransform (in its CRS): a \code{data.frame} or numeric \code{matrix}
+with columns named \code{pixel}, \code{line}, \code{x}, \code{y} (and
+optional \code{z}, \code{id}, \code{info}), or an unnamed 4- or 5-column
+numeric matrix \code{(pixel, line, x, y[, z])}.}
+
+\item{order}{Integer GCP polynomial order (\code{1L}, \code{2L}, or \code{3L};
+\code{0L} picks GDAL's default), as \code{gdalwarp -order}.}
+
+\item{gcp_method}{How GCPs georeference \code{x}: \code{"auto"} (default:
+homography from 4 or 5 GCPs, else polynomial), \code{"polynomial"},
+\code{"tps"} (thin plate splines, as \code{gdalwarp -tps}), or
+\code{"homography"}.}
+
+\item{rpc}{Optional rational polynomial coefficients georeferencing \code{x} in
+place of its geotransform (CRS defaults to \code{EPSG:4326} unless
+\code{src_crs} is set): \code{TRUE} to force reading RPCs from \code{x}'s
+file or sidecar (as \code{gdalwarp -rpc}), or a named list, named vector, or
+\code{"KEY=VALUE"} strings of GDAL \code{RPC} metadata items (numeric list
+elements such as 20-element \code{*_COEFF} vectors are formatted
+automatically).}
+
 \item{transformer_options}{Optional named list, named vector, or \code{"KEY=VALUE"}
 character strings of transformer options (matching \code{gdalwarp -to}).}
 
@@ -131,7 +158,8 @@ returns it opened lazily. Without \code{dst}, results larger than
 \code{getOption("terrio.warn_memory_bytes", 2 * 1024^3)} (2 GiB by default)
 emit a warning before computing pixels. Warped VRT output (\code{.vrt} or
 \code{format = "VRT"}) is supported for single-source path-backed rasters
-without \code{cutline}, \code{compress}, \code{tile_size}, \code{bigtiff}, \code{options}, or \code{init};
+without \code{cutline}, \code{compress}, \code{tile_size}, \code{bigtiff}, \code{options},
+or \code{init};
 VRT output maps \code{"auto"} alpha handling to \code{"none"}.}
 
 \item{format}{Output format name for \code{dst} (e.g. \code{"GTiff"}, \code{"COG"});

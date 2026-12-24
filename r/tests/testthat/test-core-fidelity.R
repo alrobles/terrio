@@ -197,4 +197,35 @@ test_that("R operations match terrio CLI outputs when TERRIO_CLI is set", {
   fill_r <- tr_fill_nodata(r_fill, max_distance = 1)
   fill_cli <- tr_raster(cli_fill_tif)
   expect_equal(tr_read(fill_r), tr_read(fill_cli), tolerance = 1e-6)
+
+  # 8. tr_warp with GCPs and RPCs vs terrio warp
+  gcp_raw_tif <- tempfile(fileext = ".tif")
+  gcp_vrt <- tempfile(fileext = ".vrt")
+  cli_gcp_tif <- tempfile(fileext = ".tif")
+  on.exit(unlink(c(gcp_raw_tif, gcp_vrt, cli_gcp_tif)), add = TRUE)
+  r_raw <- tr_raster(matrix(as.double(1:16), 4, 4, byrow = TRUE), datatype = "float64")
+  tr_write(r_raw, gcp_raw_tif, creation_options = c(GEOREFERENCED = "NO"))
+  vrt_xml <- paste0(
+    '<VRTDataset rasterXSize="4" rasterYSize="4">\n',
+    '  <SRS>EPSG:32610</SRS>\n',
+    '  <GCPList Projection="EPSG:32610">\n',
+    '    <GCP Id="1" Pixel="0" Line="0" X="100" Y="204" />\n',
+    '    <GCP Id="2" Pixel="4" Line="0" X="104" Y="204" />\n',
+    '    <GCP Id="3" Pixel="0" Line="4" X="100" Y="200" />\n',
+    '    <GCP Id="4" Pixel="4" Line="4" X="104" Y="200" />\n',
+    '  </GCPList>\n',
+    '  <VRTRasterBand dataType="Float64" band="1">\n',
+    '    <SimpleSource>\n',
+    '      <SourceFilename relativeToVRT="0">', gcp_raw_tif, '</SourceFilename>\n',
+    '      <SourceBand>1</SourceBand>\n',
+    '    </SimpleSource>\n',
+    '  </VRTRasterBand>\n',
+    '</VRTDataset>\n'
+  )
+  writeLines(vrt_xml, gcp_vrt)
+  expect_identical(system2(cli, c("warp", shQuote(gcp_vrt), shQuote(cli_gcp_tif), "--order", "1")), 0L)
+  wg_r <- tr_warp(tr_raster(gcp_vrt), order = 1L)
+  wg_cli <- tr_raster(cli_gcp_tif)
+  expect_equal(tr_read(wg_r), tr_read(wg_cli), tolerance = 1e-12)
+  expect_equal(as.numeric(tr_bounds(wg_r)), as.numeric(tr_bounds(wg_cli)), tolerance = 1e-9)
 })
