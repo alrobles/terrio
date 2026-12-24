@@ -4733,7 +4733,8 @@ def suite_flatgeobuf_output(ctx):
         "Empty and populated Polygon ZM declarations, Int16, Float32 and Boolean subtypes, exact values and "
         "coordinate bits. GDAL may expose native FlatGeobuf JSON as plain strings (for example, GDAL 3.10.3); "
         "either String subtype is accepted if the JSON text is exact. The Rust tests assert the native JSON "
-        "column type. Ordered US county attributes and geometry, and indexed US county attributes and a spatial filter.",
+        "column type. Ordered US county attributes and geometry, and indexed US county attributes and a spatial filter. "
+        "A Date field is written as the DateTime column FlatGeobuf has, read by GDAL exactly as its own OFTDate writes.",
     )
     if missing_modules("osgeo"):
         suite.skipped = "needs GDAL Python bindings"
@@ -4804,6 +4805,29 @@ def suite_flatgeobuf_output(ctx):
                                      [struct.pack("<4d", *p) for p in points]))
                 compare("Declared schema", "unindexed feature order, attributes and ZM coordinate bits", actual, expected)
                 compare("Declared schema", "Float32 negative zero", struct.pack("<d", actual[1][1]), struct.pack("<d", -0.0))
+
+            # A Date field is written as the DateTime column FlatGeobuf has, exactly as GDAL writes an
+            # OFTDate field, so GDAL reads the file as its own, with the date's values intact.
+            reference = ogr.GetDriverByName("FlatGeobuf").CreateDataSource(str(Path(tmp, "gdal-dates.fgb")))
+            ref_layer = reference.CreateLayer("dates", geom_type=ogr.wkbPoint)
+            ref_layer.CreateField(ogr.FieldDefn("when", ogr.OFTDate))
+            ref_layer.CreateField(ogr.FieldDefn("stamp", ogr.OFTDateTime))
+            ref_feature = ogr.Feature(ref_layer.GetLayerDefn())
+            ref_feature.SetGeometry(ogr.CreateGeometryFromWkt("POINT (0 0)"))
+            ref_feature.SetField("when", "2024-01-02")
+            ref_feature.SetField("stamp", "2024-01-02T03:04:05Z")
+            ref_layer.CreateFeature(ref_feature)
+            reference = None
+
+            def schema_types(layer):
+                definition = layer.GetLayerDefn()
+                return [definition.GetFieldDefn(i).GetType() for i in range(definition.GetFieldCount())]
+
+            terrio_dates_ds = ogr.Open(str(Path(tmp, "dates.fgb")))
+            gdal_dates_ds = ogr.Open(str(Path(tmp, "gdal-dates.fgb")))
+            terrio_dates, gdal_dates = terrio_dates_ds.GetLayer(0), gdal_dates_ds.GetLayer(0)
+            compare("Declared schema", "a Date field is written as GDAL writes OFTDate",
+                    (schema_types(terrio_dates), read(terrio_dates)), (schema_types(gdal_dates), read(gdal_dates)))
 
             orig = ogr.Open(str(source))
             ordered = ogr.Open(str(Path(tmp, "counties-ordered.fgb")))

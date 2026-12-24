@@ -55,6 +55,25 @@ fn synthetic(output: &Path) -> Result<()> {
     w.finish()
 }
 
+/// A Date field is written as the DateTime column FlatGeobuf has, with the date's text, exactly as
+/// GDAL writes an OFTDate field; read back, GDAL reports DateTime with the date's values intact.
+fn dates(output: &Path) -> Result<()> {
+    let schema = DeclaredSchema {
+        name: Some("dates".into()),
+        geometry: Some(DeclaredGeometry { kind: Some(GeometryType::Point), ..Default::default() }),
+        fields: vec![DeclaredField::new("when", FieldKind::Date), DeclaredField::new("stamp", FieldKind::DateTime)],
+        crs: Some(DeclaredCrs { authority: Some("EPSG".into()), code: Some(4326), ..Default::default() }),
+        ..Default::default()
+    };
+    let mut w = writer(output, "dates.fgb", &schema, FlatGeobufIndex::Disabled)?;
+    w.write_features(&[Feature {
+        fid: 1,
+        geometry: Some(Geometry::point(0.0, 0.0)),
+        attributes: vec![FieldValue::Date("2024-01-02".into()), FieldValue::DateTime("2024-01-02T03:04:05Z".into())],
+    }])?;
+    w.finish()
+}
+
 /// Declare the FlatGeobuf kind that reads back as the source field's type.
 fn kind(field_type: FieldType) -> Result<FieldKind> {
     Ok(match field_type {
@@ -107,5 +126,6 @@ fn main() -> Result<()> {
     };
     let output = Path::new(output);
     synthetic(output)?;
+    dates(output)?;
     counties(source, output)
 }
