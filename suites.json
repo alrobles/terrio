@@ -132,6 +132,133 @@
        9
       ]
      }
+    },
+    {
+     "sha": "b621257f60bdbc488097bfdccee84e49c270599b",
+     "date": "2026-12-24",
+     "subject": "fix(geoparquet): pyarrow keeps the geo metadata of files terrio writes (#2318)",
+     "columns": [
+      "requests",
+      "bytes",
+      "round_trips"
+     ],
+     "rows": {
+      "cog_open": [
+       1,
+       16384,
+       1
+      ],
+      "cog_tile": [
+       2,
+       212992,
+       2
+      ],
+      "cog_tile_4_bands": [
+       2,
+       212992,
+       2
+      ],
+      "cog_window_9_tiles": [
+       5,
+       2113536,
+       2
+      ],
+      "cog_overview_whole": [
+       2,
+       606208,
+       2
+      ],
+      "cog_band_planes_tile": [
+       13,
+       1523712,
+       2
+      ],
+      "zarr_open": [
+       8,
+       34449,
+       6
+      ],
+      "zarr_chunk": [
+       9,
+       165521,
+       7
+      ],
+      "zarr_window_9_chunks": [
+       24,
+       2131601,
+       7
+      ],
+      "zarr_sharded_chunk": [
+       10,
+       166248,
+       8
+      ],
+      "zarr_sharded_window_9_chunks": [
+       11,
+       2132328,
+       8
+      ],
+      "zarr_sharded_overlapping_windows": [
+       13,
+       1345896,
+       9
+      ],
+      "zarr_sharded_clone": [
+       13,
+       1345896,
+       9
+      ],
+      "zarr_small_shards_all": [
+       16,
+       2116226,
+       7
+      ],
+      "parquet_layers": [
+       2,
+       535460,
+       2
+      ],
+      "parquet_bbox": [
+       4,
+       732068,
+       4
+      ],
+      "parquet_all": [
+       10,
+       2354084,
+       10
+      ],
+      "fgb_layers": [
+       1,
+       16384,
+       1
+      ],
+      "fgb_bbox": [
+       8,
+       589824,
+       4
+      ],
+      "fgb_all": [
+       2,
+       10502064,
+       2
+      ],
+      "fgb_stream_dated_all": [
+       2,
+       11550640,
+       2
+      ],
+      "fgb_convert_bbox": [
+       8,
+       589824,
+       4
+      ],
+      "gpkg_long_rows_all": [
+       29,
+       41082880,
+       9
+      ]
+     }
     }
    ]
   },
@@ -440,6 +567,171 @@
        149.2
       ]
      }
+    },
+    {
+     "sha": "933b40e45a0933ded00fe1ff14ee5fce8a5b4d16",
+     "date": "2026-12-25",
+     "subject": "fix(gdal): report GDAL feature read failures and update memory-scaling tables (#2344)",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "warp": [
+       16.4,
+       187.8
+      ],
+      "zarr": [
+       4.8,
+       70.4
+      ],
+      "calc": [
+       9.1,
+       103.2
+      ],
+      "contour": [
+       9.5,
+       61.3
+      ],
+      "polygonize": [
+       7.7,
+       122.3
+      ],
+      "geojson_to_fgb": [
+       4.4,
+       40.2
+      ],
+      "concat": [
+       5.6,
+       45.5
+      ],
+      "set_field_type": [
+       4.6,
+       41.2
+      ],
+      "clean": [
+       5.0,
+       46.5
+      ],
+      "partition": [
+       3.9,
+       37.3
+      ],
+      "zarr_to_cog": [
+       15.6,
+       149.2
+      ]
+     }
+    },
+    {
+     "sha": "de61080c8db4eea12a8150eca970f13b6554a838",
+     "date": "2026-12-27",
+     "subject": "perf(warp): resample rasters with nodata in less time (#2404)",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "warp": [
+       12.9,
+       163.6
+      ],
+      "zarr": [
+       4.8,
+       70.4
+      ],
+      "calc": [
+       9.1,
+       103.2
+      ],
+      "contour": [
+       9.5,
+       61.3
+      ],
+      "polygonize": [
+       7.7,
+       122.3
+      ],
+      "geojson_to_fgb": [
+       4.4,
+       40.2
+      ],
+      "concat": [
+       5.6,
+       45.5
+      ],
+      "set_field_type": [
+       4.6,
+       41.2
+      ],
+      "clean": [
+       5.0,
+       46.5
+      ],
+      "partition": [
+       3.9,
+       37.3
+      ],
+      "zarr_to_cog": [
+       15.6,
+       149.2
+      ]
+     }
+    },
+    {
+     "sha": "91cb60e6a8ad9226c8912420ffb8b4531cf8e6f7",
+     "date": "2026-12-28",
+     "subject": "test(cli): peaks that depend on thread timing no longer fail the memory scaling test (#2436)",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "warp": [
+       12.9,
+       163.6
+      ],
+      "zarr": [
+       4.8,
+       70.4
+      ],
+      "calc": [
+       9.1,
+       103.2
+      ],
+      "contour": [
+       9.5,
+       61.3
+      ],
+      "polygonize": [
+       7.7,
+       122.3
+      ],
+      "geojson_to_fgb": [
+       4.4,
+       40.2
+      ],
+      "concat": [
+       5.6,
+       45.5
+      ],
+      "set_field_type": [
+       4.6,
+       41.2
+      ],
+      "clean": [
+       5.0,
+       46.5
+      ],
+      "partition": [
+       3.9,
+       37.3
+      ],
+      "zarr_to_cog": [
+       12.6,
+       109.4
+      ]
+     }
     }
    ]
   },
@@ -500,6 +792,61 @@
       "write_gpkg": [
        2.8,
        22.1
+      ]
+     }
+    },
+    {
+     "sha": "933b40e45a0933ded00fe1ff14ee5fce8a5b4d16",
+     "date": "2026-12-25",
+     "subject": "fix(gdal): report GDAL feature read failures and update memory-scaling tables (#2344)",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "convert_cog": [
+       14.7,
+       148.2
+      ],
+      "warp": [
+       9.8,
+       127.3
+      ],
+      "mosaic": [
+       9.5,
+       128.4
+      ],
+      "polygonize": [
+       8.4,
+       122.0
+      ],
+      "open_geojson": [
+       3.4,
+       27.5
+      ],
+      "xarray_to_zarr": [
+       12.0,
+       191.8
+      ],
+      "mosaic_cog_resampled": [
+       10.9,
+       149.9
+      ],
+      "mosaic_vrt": [
+       0.1,
+       0.1
+      ],
+      "open_fgb": [
+       2.7,
+       39.1
+      ],
+      "reproject_numpy": [
+       8.5,
+       140.2
+      ],
+      "write_gpkg": [
+       2.7,
+       22.2
       ]
      }
     }
